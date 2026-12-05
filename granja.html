@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Granja Los Robles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green-900:#0d3b1e; --green-700:#1a5c2a; --green-500:#2e7d32; --green-100:#e3f2e5;
+    --amber:#f2a93b; --ink:#1c2420; --muted:#66756c; --line:#e2e8e2; --card:#ffffff;
+    --radius:16px; --shadow:0 2px 10px rgba(20,50,30,.07), 0 8px 24px rgba(20,50,30,.05);
+  }
+  *{box-sizing:border-box}
+  body{font-family:"Inter",system-ui,sans-serif;background:#f3f6f1;color:var(--ink);margin:0;padding:0 0 70px}
+  header{background:linear-gradient(120deg,#0d3b1e 0%,#1a5c2a 55%,#2e7d32 100%);color:#fff;padding:28px 30px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;position:relative;overflow:hidden}
+  header::after{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(242,169,59,.25),transparent 65%)}
+  header img{height:110px;width:110px;object-fit:contain;background:#fff;border-radius:50%;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+  header h1{font-family:"Fraunces",serif;font-size:42px;margin:0;letter-spacing:.5px}
+  header p{margin:6px 0 0;opacity:.85;font-size:14px}
+  header .badge-loc{margin-left:auto;font-size:13px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:8px 16px;border-radius:999px;white-space:nowrap}
+  .crop-icons{display:flex;gap:16px;margin-top:12px;flex-wrap:wrap}
+  .crop-icon{width:44px;height:44px;fill:#f3efe4;opacity:.9}
+  main{max-width:1180px;margin:22px auto;padding:0 18px}
+  section{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;margin-bottom:24px;border:1px solid var(--line)}
+  h2{color:var(--green-700);font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+  h2::before{content:"";width:8px;height:22px;border-radius:4px;background:linear-gradient(#2e7d32,#7cb87f)}
+  h3{color:var(--green-500);font-size:14.5px;margin:20px 0 8px}
+  .hint{color:var(--muted);font-size:12.5px;line-height:1.55;margin:6px 0 10px}
+  .hint b{color:#3c4a42}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;margin-top:8px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:var(--green-100);color:var(--green-900);font-weight:600;white-space:nowrap}
+  tr:nth-child(even) td{background:#fafcf9}
+  td[contenteditable]{background:#fffdf4;min-width:60px}
+  td[contenteditable]:focus{outline:2px solid #7cb87f;background:#fff}
+  .toolbar{margin:12px 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  button{background:var(--green-500);color:#fff;border:none;border-radius:9px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+  button:hover{background:var(--green-700);transform:translateY(-1px)}
+  button.secondary{background:#8a9a8f}
+  button.ghost{background:transparent;color:var(--green-700);border:1.5px solid var(--green-500)}
+  input[type=number]{padding:7px 9px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;width:64px}
+  select.sel{width:100%;margin-top:5px;padding:4px 5px;border:1.5px solid rgba(90,70,40,.35);border-radius:7px;font-size:10.5px;background:rgba(255,255,255,.85);cursor:pointer}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px}
+  .card{background:#f6faf5;border:1px solid #d9e8d6;border-radius:12px;padding:13px 15px}
+  .card .k{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+  .card .v{font-size:19px;font-weight:700;color:var(--green-700);margin-top:3px}
+  .tag{display:inline-block;background:var(--green-100);color:var(--green-900);border-radius:999px;padding:3px 11px;font-size:11.5px;margin:2px 4px 2px 0;font-weight:500}
+  .footer{text-align:center;color:#93a49a;font-size:11.5px;margin-top:14px}
+  /* ---------- Plano cenital (SVG) ---------- */
+  .map-wrap{background:linear-gradient(160deg,#b9cf9f,#a9c48d);border-radius:18px;padding:14px;box-shadow:inset 0 0 60px rgba(60,80,40,.15);border:1px solid #9ab582}
+  #mapa{width:100%;height:auto;display:block;background:#fff;border:1px solid #e0e0e0}
+  .bed{cursor:pointer}
+  .bed.sel rect.bed-bg{stroke:#f2a93b !important;stroke-width:4}
+  .bed text{font-family:"Inter",sans-serif;user-select:none}
+  .editor{margin-top:16px;background:#fbfaf5;border:1.5px dashed #b8a06a;border-radius:14px;padding:14px 16px}
+  .editor-head{font-size:13.5px;font-weight:700;color:#5d4a26}
+  .ed-row{display:grid;grid-template-columns:1.4fr 90px 40px;gap:10px;align-items:center;margin-top:10px;max-width:560px}
+  .ed-row select{padding:8px;border:1.5px solid var(--line);border-radius:9px;font-size:12.5px;background:#fff}
+  .ed-row input{padding:8px;border:1.5px solid var(--line);border-radius:9px;font-size:12.5px;width:100%}
+  .ed-row .pct{font-size:12px;color:var(--muted);align-self:center}
+  .ed-row .del{background:none;border:none;color:#c62828;font-size:16px;cursor:pointer;padding:4px}
+  .ed-foot{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .leyenda-cinta{text-align:center;font-size:11.5px;color:#4d5d43;margin-top:12px}
+  .cinta-mini{display:inline-block;width:48px;border-top:3px solid #3c3c3c;vertical-align:middle;margin-right:5px}
+  .leyenda-cultivos{margin-top:10px;text-align:center}
+  .leyenda-cultivos .tag{background:#fff;border:1px solid var(--line)}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .table-wrap table{min-width:600px}
+  @media print{header{background:#0d3b1e !important;-webkit-print-color-adjust:exact}section{box-shadow:none}}
+
+  /* ---------- Responsive móvil ---------- */
+  @media (max-width:768px){
+    header{padding:20px 16px;gap:14px}
+    header img{height:70px;width:70px;padding:4px}
+    header h1{font-size:26px}
+    header p{font-size:12px;margin-top:4px}
+    header .badge-loc{font-size:11px;padding:6px 12px}
+    .crop-icons{gap:8px}
+    .crop-icon{width:28px;height:28px}
+    main{padding:0 10px;margin-top:14px}
+    section{padding:16px 12px;margin-bottom:18px}
+    h2{font-size:15px}
+    h3{font-size:13px;margin-top:14px}
+    table{font-size:11px}
+    th,td{padding:5px 6px}
+    .cards{grid-template-columns:repeat(2,1fr);gap:10px}
+    .card{padding:10px 12px}
+    .card .k{font-size:9px}
+    .card .v{font-size:16px}
+    button{padding:8px 14px;font-size:12px}
+    input[type=number]{width:55px;padding:6px 7px;font-size:12px}
+    .ed-row{grid-template-columns:1fr 70px 35px;gap:6px;max-width:100%}
+    .ed-row select{font-size:11px;padding:7px 6px}
+    .ed-row input{font-size:11px;padding:7px 6px}
+    #mapa{max-height:50vh}
+    .toolbar{flex-direction:column;align-items:stretch}
+    .toolbar button{width:100%}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="logo.png" alt="Logo Granja Los Robles">
+  <div>
+    <h1>Granja Los Robles</h1>
+    <p>Quinta en San Antonio de Areco, Buenos Aires · Huerta productiva y monitoreada · Panel de gestión</p>
+  </div>
+  <div class="badge-loc">📍 -34,1292 / -59,4277</div>
+</header>
+
+<main>
+
+<!-- ============ CLIMA ============ -->
+<section>
+  <h2>Clima – Huerta Los Robles</h2>
+  <p class="hint">Datos en vivo de <b>Open-Meteo</b> para las coordenadas exactas de la huerta. Para el detalle completo de la estación local abrí <a href="https://www.arecoclima.com.ar/" target="_blank">ArecoClima</a> en otra pestaña (no permite embeberse por seguridad).</p>
+  <div class="toolbar">
+    <button onclick="loadWeather()">&#8635; Actualizar clima</button>
+    <button onclick="loadHistorico()">Cargar histórico 30 días (NASA POWER)</button>
+    <span class="hint" id="climaMsg"></span>
+  </div>
+  <div class="cards" id="climaActual">
+    <div class="card"><div class="k">Temperatura</div><div class="v" id="w-temp">…</div></div>
+    <div class="card"><div class="k">Sensación térmica</div><div class="v" id="w-st">…</div></div>
+    <div class="card"><div class="k">Humedad</div><div class="v" id="w-hum">…</div></div>
+    <div class="card"><div class="k">Viento</div><div class="v" id="w-wind">…</div></div>
+    <div class="card"><div class="k">Ráfagas</div><div class="v" id="w-gust">…</div></div>
+    <div class="card"><div class="k">Lluvia hoy</div><div class="v" id="w-rain">…</div></div>
+    <div class="card"><div class="k">Presión</div><div class="v" id="w-pres">…</div></div>
+    <div class="card"><div class="k">Cielo</div><div class="v" id="w-sky" style="font-size:14px;">…</div></div>
+  </div>
+  <h4>Histórico 30 días (NASA POWER)</h4>
+  <p class="hint">Datos históricos de ET₀, temperatura y lluvia acumulada desde <a href="https://power.larc.nasa.gov/" target="_blank">NASA POWER</a> para las coordenadas de la huerta. Útil para ajustar riego según tendencia reciente.</p>
+  <div class="table-wrap">
+    <table id="historico">
+      <thead><tr><th>Fecha</th><th>ET₀ mm</th><th>Temp. máx °C</th><th>Temp. mín °C</th><th>Lluvia mm</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <h4>Pronóstico 7 días</h4>
+  <div class="table-wrap">
+    <table id="pronostico">
+      <thead><tr><th>Fecha</th><th>Cielo</th><th>Máx °C</th><th>Mín °C</th><th>Lluvia mm</th><th>Viento máx km/h</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <h3>Riego recomendado por línea</h3>
+  <p class="hint" id="hintRiego">Cálculo automático por línea: necesidad = ET₀ × Kc del cultivo asignado en el plano − lluvia efectiva. El <b>Kc</b> se toma del cultivo elegido en cada camellón (<code>datos-huerta.js</code>). Tasa ~6 mm/h por línea (350 L/h sobre ~40 m²). Regar <b>una línea a la vez</b> por la presión limitada (~0,6 bar). Referencia: 1 min ≈ 5,8 L por línea.</p>
+  <div class="table-wrap">
+    <table id="riegoRecomendado">
+      <thead><tr><th>Fecha</th><th>ET₀ mm</th><th>Lluvia mm</th><th>Nec. A (mm)</th><th>Línea A</th><th>Nec. B (mm)</th><th>Línea B</th><th>Recomendación</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ PLANO ============ -->
+<section>
+  <h2>Plano de la huerta</h2>
+  <p class="hint">Vista cenital de la quinta: alambrado perimetral, camino central y 10 canteros. <b>Clic en un cantero</b> para asignarle hasta <b>3 cultivos con % del largo</b>. La selección alimenta el cálculo de riego de cada línea. Los cambios se guardan en este navegador.</p>
+  <div class="toolbar">
+    <button onclick="exportConfig()">⬇ Exportar configuración</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importConfig(this)">
+    <button class="ghost" onclick="document.getElementById('importFile').click()">⬆ Importar configuración</button>
+    <span class="hint" id="cfgMsg"></span>
+  </div>
+  <div class="map-wrap">
+    <svg id="mapa" viewBox="0 0 920 620" role="img" aria-label="Plano cenital de la huerta"></svg>
+  </div>
+  <div class="editor" id="editor">
+    <div class="editor-head">Cantero <b id="edCam">—</b> <span class="hint" id="edLinea"></span> · hasta 3 cultivos, el % es del largo del cantero</div>
+    <div id="edRows"></div>
+    <div class="ed-foot">
+      <span class="hint" id="edSum"></span>
+      <span class="hint" id="saveMsg"></span>
+      <button class="ghost" onclick="addSlot()">+ cultivo</button>
+      <button onclick="saveCam()">Aplicar</button>
+    </div>
+  </div>
+  <div class="leyenda-cinta"><span class="cinta-mini"></span> cinta de goteo 16 mm · ~7 m por cantero · ~1 L/h por gotero · 💧 cada ~10 cm</div>
+  <div class="leyenda-cultivos" id="leyendaCultivos"></div>
+</section>
+
+<!-- ============ CULTIVOS ============ -->
+<section>
+  <h2>Cultivos – registro</h2>
+  <p class="hint">Detalle productivo por cultivo. Las celdas son editables: actualizá estado, fecha de cosecha, etc., y presioná "Guardar cambios".</p>
+  <div class="toolbar">
+    <button onclick="addRow('cultivos')">+ Agregar cultivo</button>
+    <button onclick="saveAll()">Guardar cambios</button>
+    <button class="secondary" onclick="resetAll()">Restablecer</button>
+  </div>
+  <table id="cultivos">
+    <thead><tr>
+      <th>Cultivo</th><th>Variedad</th><th>Fecha siembra / trasplante</th><th>Sector / cantero</th><th>Distanciamiento</th><th>Estado</th><th>Cosecha estimada</th><th>Observaciones</th>
+    </tr></thead>
+    <tbody>
+      <tr><td contenteditable>Tomate cherry</td><td contenteditable>Rojo y Gold</td><td contenteditable>14/11/2026</td><td contenteditable>C-1 (Línea A)</td><td contenteditable>50×70 cm</td><td contenteditable>Establecido, con tutor de cañas</td><td contenteditable>—</td><td contenteditable>Con albahaca; mulching negro</td></tr>
+      <tr><td contenteditable>Tomate</td><td contenteditable>—</td><td contenteditable>—</td><td contenteditable>C-4 (Línea A)</td><td contenteditable>50×70 cm</td><td contenteditable>En curso</td><td contenteditable>—</td><td contenteditable></td></tr>
+      <tr><td contenteditable>Morrón</td><td contenteditable>Rojo</td><td contenteditable>22/11/2026</td><td contenteditable>C-2 (Línea A)</td><td contenteditable>Tresbolillo 35×25 cm</td><td contenteditable>Recién trasplantado</td><td contenteditable>—</td><td contenteditable>En mulching</td></tr>
+      <tr><td contenteditable>Repollo</td><td contenteditable>Corazón de buey</td><td contenteditable>—</td><td contenteditable>C-3 (Línea A)</td><td contenteditable>50×60 cm</td><td contenteditable>—</td><td contenteditable>—</td><td contenteditable>De almácigo 21/09</td></tr>
+      <tr><td contenteditable>Lechuga morada mix</td><td contenteditable>Mix morado</td><td contenteditable>22/11/2026</td><td contenteditable>C-5 (Línea A)</td><td contenteditable>Tresbolillo c/20 cm</td><td contenteditable>Recién trasplantado</td><td contenteditable>—</td><td contenteditable></td></tr>
+      <tr><td contenteditable>Lechuga gallega</td><td contenteditable>—</td><td contenteditable>~29/11/2026</td><td contenteditable>1er camellón</td><td contenteditable>—</td><td contenteditable>Trasplante programado</td><td contenteditable>—</td><td contenteditable></td></tr>
+      <tr><td contenteditable>Sandía</td><td contenteditable>Jubileé</td><td contenteditable>21/11/2026</td><td contenteditable>Montículos</td><td contenteditable>~1,5 m</td><td contenteditable>Recién trasplantado</td><td contenteditable>—</td><td contenteditable>De almácigo 28/09</td></tr>
+      <tr><td contenteditable>Plantines en almácigo</td><td contenteditable>Berenjena, morrón, hinofo, repollo, apio, albahaca, zucchini, maíz dulce, melón Baby</td><td contenteditable>21–28/09/2026</td><td contenteditable>Bandejas</td><td contenteditable>—</td><td contenteditable>En crecimiento / por trasplantar</td><td contenteditable>—</td><td contenteditable>Revisar tamaño antes de trasplantar</td></tr>
+    </tbody>
+  </table>
+  <h3>Cultivos de invierno dados de baja (levantamiento 07/11/2026)</h3>
+  <p>
+    <span class="tag">Acelga</span><span class="tag">Espinaca</span><span class="tag">Rúcula</span><span class="tag">Lechuga</span><span class="tag">Remolacha</span><span class="tag">Zanahoria</span><span class="tag">Perejil</span><span class="tag">Rabanito</span><span class="tag">Radicheta</span><span class="tag">Arveja</span><span class="tag">Kale</span><span class="tag">Cebolla</span><span class="tag">Puerro</span>
+  </p>
+</section>
+
+<!-- ============ PLANO RIEGO / SIMULADOR ============ -->
+<section>
+  <h2>Riego por día</h2>
+  <p class="hint">Sistema por gravedad: tanque de molino (~6 m de columna) → filtro → programador Aquaflex HCT-326 (2 zonas) → <b>2 líneas × 5 cintas de ~7 m</b> (10 camellones). Caudal nominal ~1 L/h por gotero → <b>~350 L/h por línea</b> (~700 L/h total). Esquema actual: <b>25 min mañana + 25 min tarde</b>.</p>
+  <div class="toolbar">
+    <button onclick="addRow('riego')">+ Agregar riego</button>
+    <button onclick="saveAll()">Guardar cambios</button>
+    <button class="secondary" onclick="resetAll()">Restablecer</button>
+  </div>
+  <table id="riego">
+    <thead><tr>
+      <th>Fecha</th><th>Zona / sector</th><th>Duración (min)</th><th>Tipo</th><th>Observaciones</th>
+    </tr></thead>
+    <tbody>
+      <tr><td contenteditable>05/12/2026</td><td contenteditable>Línea A</td><td contenteditable>25+25</td><td contenteditable>Goteo</td><td contenteditable>Esquema base mañana/tarde</td></tr>
+      <tr><td contenteditable>05/12/2026</td><td contenteditable>Línea B</td><td contenteditable>25+25</td><td contenteditable>Goteo</td><td contenteditable>Secuencial a la A</td></tr>
+    </tbody>
+  </table>
+  <h3>Referencia de riego</h3>
+  <div class="cards">
+    <div class="card"><div class="k">Caudal por línea</div><div class="v">~350 L/h</div></div>
+    <div class="card"><div class="k">Caudal total (A+B)</div><div class="v">~700 L/h</div></div>
+    <div class="card"><div class="k">Gotero nominal</div><div class="v">1 L/h</div></div>
+    <div class="card"><div class="k">Riego actual 25+25 min</div><div class="v">~292 L/día por línea</div></div>
+    <div class="card"><div class="k">Presión disponible</div><div class="v">~0,6 bar</div></div>
+    <div class="card"><div class="k">Filtro</div><div class="v">Limpieza mensual</div></div>
+  </div>
+  <h3>Simulador de consumo (por línea)</h3>
+  <p class="hint">Minutos editables → litros aplicados y <b>balance neto</b> vs. necesidad del día (ET₀ × Kc del cultivo asignado en el plano − lluvia efectiva). Si cambiás el cultivo en el plano, el balance se recalcula.</p>
+  <div class="toolbar">
+    Mañana <input id="rM" type="number" value="25" min="0" max="180" oninput="calcRiego()"> min &nbsp;·&nbsp;
+    Tarde <input id="rT" type="number" value="25" min="0" max="180" oninput="calcRiego()"> min
+    <button onclick="calcRiego()">Calcular</button>
+    <span class="hint" id="calcMsg"></span>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="k">Línea A – aplicado</div><div class="v" id="c-a-app">—</div></div>
+    <div class="card"><div class="k">Línea A – necesario</div><div class="v" id="c-a-need">—</div></div>
+    <div class="card"><div class="k">Línea A – balance</div><div class="v" id="c-a-bal">—</div></div>
+    <div class="card"><div class="k">Línea B – aplicado</div><div class="v" id="c-b-app">—</div></div>
+    <div class="card"><div class="k">Línea B – necesario</div><div class="v" id="c-b-need">—</div></div>
+    <div class="card"><div class="k">Línea B – balance</div><div class="v" id="c-b-bal">—</div></div>
+  </div>
+</section>
+
+<!-- ============ NOTAS ============ -->
+<section>
+  <h2>Notas y pendientes</h2>
+  <div class="toolbar"><button onclick="saveAll()">Guardar cambios</button></div>
+  <table id="notas">
+    <tbody contenteditable="true">
+      <tr><td style="min-height:80px;">
+        Pendientes: medir caudal real por cinta y presión dinámica · confirmar funcionamiento del programador Aquaflex con ambas zonas ·
+        adaptadores cinta 16 mm en colector · análisis de agua del molino · sensores Ecowitt (GW1200 + WH51) ·
+        caracterización del suelo · plano con orientación norte · brócoli: decidir trasplante ·
+        estadio de crecimiento por línea (ajustar Kc: plantín ~0,5 / producción ~1,0) · invernadero (~200 m²) en evaluación.
+      </td></tr>
+    </tbody>
+  </table>
+</section>
+
+<p class="footer">Granja Los Robles · San Antonio de Areco · Datos climáticos: Open-Meteo · Cultivos: datos-huerta.js · Los cambios se guardan en este navegador.</p>
+</main>
+
+<script src="datos-huerta.js"></script>
+<script>
+const PARCELA = DATOS_HUERTA.parcela;
+const POR_LINEA = 5; // camellones por línea
+
+// ---------- utilidades ----------
+function cult(id){ return DATOS_HUERTA.cultivos.find(c=>c.id===id) || DATOS_HUERTA.cultivos[0]; }
+// ---------- canteros: hasta 3 cultivos + % del largo ----------
+const CAMS=[
+  {cam:'C-1',linea:'A'},{cam:'C-2',linea:'A'},{cam:'C-3',linea:'A'},{cam:'C-4',linea:'A'},{cam:'C-5',linea:'A'},
+  {cam:'C-6',linea:'B'},{cam:'C-7',linea:'B'},{cam:'C-8',linea:'B'},{cam:'C-9',linea:'B'},{cam:'C-10',linea:'B'}
+];
+const DEFS={'C-1':'tomate_cherry','C-2':'morron','C-3':'repollo','C-4':'tomate','C-5':'lechuga'};
+function getCam(cam){
+  const raw=localStorage.getItem('glr_cam_'+cam);
+  let arr=null;
+  if(raw){ try{ arr=JSON.parse(raw); }catch(e){ arr=[{id:raw,pct:100}]; } }
+  if(typeof arr==='string') arr=[{id:arr,pct:100}];
+  if(!Array.isArray(arr)||!arr.length) arr=DEFS[cam]?[{id:DEFS[cam],pct:100}]:[];
+  return arr.filter(s=>s&&s.id).slice(0,3).map(s=>({id:s.id,pct:Math.max(0,Math.min(100,parseInt(s.pct)||0))}));
+}
+function kcCam(cam){ return getCam(cam).reduce((a,s)=>a+(s.pct/100)*cult(s.id).kc,0); }
+function kcLinea(linea){
+  const cams=CAMS.filter(c=>c.linea===linea);
+  return cams.length? cams.reduce((a,c)=>a+kcCam(c.cam),0)/cams.length : 0;
+}
+
+// ---------- mapa cenital SVG ----------
+const SVGNS='http://www.w3.org/2000/svg';
+const GEO={ xL:44,xR:508,w:360,y0:56,dy:100,h:84, fence:{x:20,y:20,w:880,h:580}, pathX:432,pathW:64,pathY0:48,pathY1:556 };
+let edCam=null, edSlots=[];
+
+function el(t,at){const e=document.createElementNS(SVGNS,t);for(const k in at)e.setAttribute(k,at[k]);return e;}
+function txt(x,y,s,at){const t=el('text',{x,y,...at});t.textContent=s;return t;}
+
+function bedGeom(cam){
+  // fila: C-1 y C-6 abajo (fila 4) … C-5 y C-10 arriba (fila 0)
+  const n=+cam.slice(2);
+  const row = n<=5 ? 5-n : 10-n; // C-1->4, C-5->0, C-6->4, C-10->0
+  const x = n<=5 ? GEO.xR : GEO.xL;
+  return {x,y:GEO.y0+row*GEO.dy,w:GEO.w,h:GEO.h};
+}
+
+function renderMapa(){
+  const svg=document.getElementById('mapa'); if(!svg)return; svg.innerHTML='';
+  // fondo blanco
+  svg.appendChild(el('rect',{x:0,y:0,width:920,height:620,fill:'#fff'}));
+  // cerco minimalista: rectángulo con patrón x-x
+  const F=GEO.fence;
+  svg.appendChild(el('rect',{x:F.x,y:F.y,width:F.w,height:F.h,rx:4,fill:'none',stroke:'#333','stroke-width':2}));
+  // patrón x-x para cerco
+  const fencePat=el('pattern',{id:'xx',width:16,height:16,patternUnits:'userSpaceOnUse'});
+  fencePat.appendChild(el('path',{d:'M2 2 L14 14 M14 2 L2 14',stroke:'#333','stroke-width':1.2,'stroke-linecap':'square'}));
+  const defs=el('defs',{}); defs.appendChild(fencePat); svg.appendChild(defs);
+  svg.appendChild(el('rect',{x:F.x,y:F.y,width:F.w,height:F.h,rx:4,fill:'url(#xx)',opacity:.18}));
+  // camino central: solo etiqueta, sin rectángulo
+  svg.appendChild(txt(GEO.pathX+GEO.pathW/2,GEO.pathY0+(GEO.pathY1-GEO.pathY0)/2,'camino',{'font-size':10,'font-weight':700,fill:'#999','text-anchor':'middle','letter-spacing':1}));
+  // ingreso
+  svg.appendChild(txt(460,610,'▼ INGRESO',{'font-size':11,'font-weight':700,fill:'#666','text-anchor':'middle','letter-spacing':1}));
+  // etiquetas de líneas
+  svg.appendChild(txt(GEO.xR+GEO.w/2,36,'LÍNEA A',{ 'font-size':11,'font-weight':700,fill:'#444','text-anchor':'middle'}));
+  svg.appendChild(txt(GEO.xL+GEO.w/2,36,'LÍNEA B',{ 'font-size':11,'font-weight':700,fill:'#444','text-anchor':'middle'}));
+  // canteros
+  CAMS.forEach(c=>{
+    const g=el('g',{class:'bed'+(edCam===c.cam?' sel':''),'data-cam':c.cam});
+    g.addEventListener('click',()=>openEditor(c.cam));
+    const {x,y,w,h}=bedGeom(c.cam);
+    g.appendChild(el('rect',{class:'bed-bg',x,y,width:w,height:h,rx:2,fill:'#fafafa',stroke:'#666','stroke-width':1.5}));
+    // cinta de riego sutil: línea fina discontinua
+    g.appendChild(el('line',{x1:x+6,x2:x+w-6,y1:y+h/2,y2:y+h/2,stroke:'#888','stroke-width':1,'stroke-dasharray':'3 3'}));
+    // segmentos de cultivos
+    let cx=x+4; const totW=w-8;
+    getCam(c.cam).forEach(s=>{
+      const wSeg=Math.max(0,(s.pct/100)*totW);
+      if(wSeg>3){
+        const col=cult(s.id).color;
+        g.appendChild(el('rect',{x:cx,y:y+6,width:wSeg-2,height:h-12,rx:2,fill:col,'fill-opacity':.8,stroke:'#ddd','stroke-width':1}));
+        // icono del cultivo (emoji centrado si hay espacio)
+        if(wSeg>20) g.appendChild(txt(cx+wSeg/2,y+h/2+4,cult(s.id).ico,{'font-size':16,'text-anchor':'middle'}));
+        if(wSeg>32) g.appendChild(txt(cx+wSeg/2,y+h-12,s.pct+'%',{'font-size':9,'font-weight':700,'text-anchor':'middle',fill:'#555'}));
+      }
+      cx+=wSeg;
+    });
+    const usado=getCam(c.cam).reduce((a,s)=>a+s.pct,0);
+    if(usado<100) g.appendChild(txt(x+w/2,y+h/2+4,'🌱 '+ (100-usado)+'%',{'font-size':10,'text-anchor':'middle',fill:'#aaa'}));
+    // etiqueta
+    g.appendChild(txt(x+6,y+16,c.cam,{'font-size':11,'font-weight':700,fill:'#333','text-anchor':'start'}));
+    svg.appendChild(g);
+  });
+  updateLeyenda();
+}
+
+function exportConfig(){
+  const cfg={};
+  CAMS.forEach(c=>{ cfg[c.cam]=getCam(c.cam); });
+  const blob=new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download='config-huerta-los-robles.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  flash('Configuración exportada ✓');
+}
+function importConfig(input){
+  const f=input.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const cfg=JSON.parse(r.result);
+      Object.keys(cfg).forEach(cam=>{
+        localStorage.setItem('glr_cam_'+cam,JSON.stringify(cfg[cam]));
+      });
+      renderMapa(); refreshNecesidad();
+      flash('Configuración importada ✓');
+    }catch(e){
+      alert('Error al importar archivo JSON.');
+    }
+  };
+  r.readAsText(f);
+}
+function updateLeyenda(){
+  const usados=new Map();
+  CAMS.forEach(c=>getCam(c.cam).forEach(s=>{ if(s.pct>0&&cult(s.id).kc>0){ usados.set(s.id,(usados.get(s.id)||0)+s.pct);} }));
+  document.getElementById('leyendaCultivos').innerHTML =
+    [...usados.entries()].map(([id,p])=>{const c=cult(id);return '<span class="tag">'+c.ico+' '+c.nombre+' · Kc '+c.kc.toFixed(2)+' · '+p+'%</span>';}).join('') || '<span class="tag">Sin cultivos asignados</span>';
+}
+
+// ---------- editor de cantero ----------
+function openEditor(cam){
+  edCam=cam;
+  edSlots=getCam(cam).map(s=>({...s}));
+  while(edSlots.length<3) edSlots.push({id:'',pct:0});
+  document.getElementById('edCam').textContent=cam;
+  const ln=CAMS.find(c=>c.cam===cam);
+  document.getElementById('edLinea').textContent='· Línea '+ln.linea+' ('+(ln.linea==='A'?'derecha':'izquierda')+')';
+  renderEditor(); renderMapaSel();
+}
+function renderMapaSel(){ document.querySelectorAll('.bed').forEach(b=>b.classList.toggle('sel',b.dataset.cam===edCam)); }
+function renderEditor(){
+  const rows=document.getElementById('edRows'); rows.innerHTML='';
+  edSlots.forEach((s,i)=>{
+    const row=document.createElement('div'); row.className='ed-row';
+    const sel=document.createElement('select');
+    sel.innerHTML='<option value="">— sin uso —</option>'+DATOS_HUERTA.cultivos.filter(c=>c.kc>0)
+      .map(c=>'<option value="'+c.id+'"'+(s.id===c.id?' selected':'')+'>'+c.ico+' '+c.nombre+' (Kc '+c.kc.toFixed(2)+')</option>').join('');
+    sel.addEventListener('change',()=>{s.id=sel.value; if(!s.id)s.pct=0; updSum();});
+    const inp=document.createElement('input'); inp.type='number'; inp.min=0; inp.max=100; inp.value=s.pct||''; inp.placeholder='%';
+    inp.addEventListener('input',()=>{s.pct=parseInt(inp.value)||0; updSum();});
+    const pc=document.createElement('span'); pc.className='pct'; pc.textContent='% largo';
+    const del=document.createElement('button'); del.className='del'; del.title='Quitar fila'; del.textContent='✕';
+    del.onclick=()=>{edSlots.splice(i,1); if(!edSlots.length)edSlots.push({id:'',pct:0}); renderEditor();};
+    row.append(sel,inp,pc,del); rows.appendChild(row);
+  });
+  updSum();
+}
+function updSum(){
+  const tot=edSlots.reduce((a,s)=>a+(s.pct||0),0);
+  const m=document.getElementById('edSum');
+  m.textContent='Total: '+tot+'%'+(tot>100?' ⚠ supera 100 — ajustá':(tot<100&&tot>0?' · resto '+(100-tot)+'% queda vacío':''));
+  m.style.color=tot>100?'#c62828':'';
+}
+function addSlot(){ if(edSlots.length<3){edSlots.push({id:'',pct:0}); renderEditor();} }
+function saveCam(){
+  if(!edCam)return;
+  const slots=edSlots.filter(s=>s.id&&s.pct>0);
+  const tot=slots.reduce((a,s)=>a+s.pct,0);
+  if(tot>100){alert('La suma de % supera 100. Ajustá los valores.');return;}
+  localStorage.setItem('glr_cam_'+edCam,JSON.stringify(slots.slice(0,3)));
+  renderMapa(); refreshNecesidad();
+  flash('Cantero '+edCam+' guardado ✓');
+}
+function refreshNecesidad(){
+  window._kc={A:kcLinea('A'),B:kcLinea('B')};
+  if(window._et0hoy!=null) calcRiego();
+}
+
+// ---------- guardado de tablas ----------
+const TABLE_IDS=['clima','cultivos','riego'];
+function saveAll(){
+  TABLE_IDS.forEach(id=>{const t=document.getElementById(id); if(t) localStorage.setItem('glr_'+id,t.innerHTML);});
+  const n=document.getElementById('notas'); if(n) localStorage.setItem('glr_notas',n.innerHTML);
+  flash('Guardado ✓ '+new Date().toLocaleTimeString());
+}
+function flash(t){const m=document.getElementById('saveMsg')||document.getElementById('climaMsg'); if(m){m.textContent=t;setTimeout(()=>m.textContent='',3000);}}
+function resetAll(){
+  if(!confirm('¿Restablecer todo? Se perderán cultivos del plano y cambios en tablas.'))return;
+  [...TABLE_IDS,'notas'].forEach(id=>localStorage.removeItem('glr_'+id));
+  CAMS.forEach(c=>localStorage.removeItem('glr_cam_'+c.cam));
+  location.reload();
+}
+function addRow(id){
+  const t=document.getElementById(id); if(!t)return;
+  const cols=t.tHead?t.tHead.rows[0].cells.length:5;
+  const tr=document.createElement('tr');
+  for(let i=0;i<cols;i++){const td=document.createElement('td');td.contentEditable='true';tr.appendChild(td);}
+  t.tBodies[0].appendChild(tr); tr.cells[0].focus();
+}
+
+// ---------- histórico NASA POWER (con fallback a Open-Meteo) ----------
+async function loadHistorico(){
+  const m=document.getElementById('climaMsg'); if(m)m.textContent='Cargando histórico…';
+  const lat=-34.129234633423025, lon=-59.4276509998921;
+  const end=new Date(), start=new Date();
+  start.setDate(start.getDate()-30);
+  const fmt=d=>d.toISOString().split('T')[0];
+  // Intento NASA POWER primero
+  const url='https://power.larc.nasa.gov/api/temporal/daily/point?parameters=ET0,T2M_MAX,T2M_MIN,PRECTOTCORR&community=AG&longitude='+lon+'&latitude='+lat+'&startDate='+fmt(start)+'&endDate='+fmt(end)+'&format=JSON';
+  try{
+    const j=await (await fetch(url)).json();
+    const params=j.parameters.ParameterSet;
+    const et0=Object.values(params)[0], tmax=Object.values(params)[1], tmin=Object.values(params)[2], prec=Object.values(params)[3];
+    const tb=document.querySelector('#historico tbody'); tb.innerHTML='';
+    const dates=Object.keys(et0).sort();
+    dates.slice(-30).forEach(d=>{
+      const et=et0[d], tx=tmax[d], tn=tmin[d], p=prec[d];
+      const tr=document.createElement('tr');
+      tr.innerHTML='<td>'+d+'</td><td>'+(et!=null?et.toFixed(1):'—')+'</td><td>'+(tx!=null?tx.toFixed(1):'—')+'</td><td>'+(tn!=null?tn.toFixed(1):'—')+'</td><td>'+(p!=null?p.toFixed(1):'—')+'</td>';
+      tb.appendChild(tr);
+    });
+    if(m)m.textContent='Histórico NASA POWER ✓ '+new Date().toLocaleTimeString();
+  }catch(e){
+    if(m)m.textContent='NASA POWER falló, probando Open-Meteo…';
+    // Fallback a Open-Meteo histórico
+    try{
+      const url2='https://archive-api.open-meteo.com/v1/archive?latitude='+lat+'&longitude='+lon+'&start_date='+fmt(start)+'&end_date='+fmt(end)+'&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration&timezone=America%2FArgentina%2FBuenos_Aires';
+      const j2=await (await fetch(url2)).json();
+      const tb=document.querySelector('#historico tbody'); tb.innerHTML='';
+      j2.daily.time.forEach((d,i)=>{
+        const et=j2.daily.et0_fao_evapotranspiration[i], tx=j2.daily.temperature_2m_max[i], tn=j2.daily.temperature_2m_min[i], p=j2.daily.precipitation_sum[i];
+        const tr=document.createElement('tr');
+        tr.innerHTML='<td>'+d+'</td><td>'+(et!=null?et.toFixed(1):'—')+'</td><td>'+(tx!=null?tx.toFixed(1):'—')+'</td><td>'+(tn!=null?tn.toFixed(1):'—')+'</td><td>'+(p!=null?p.toFixed(1):'—')+'</td>';
+        tb.appendChild(tr);
+      });
+      if(m)m.textContent='Histórico Open-Meteo ✓ '+new Date().toLocaleTimeString();
+    }catch(e2){
+      if(m)m.textContent='Error cargando histórico (sin conexión a APIs)';
+      console.error(e2);
+    }
+  }
+}
+
+// ---------- clima ----------
+const WMO={0:'Despejado',1:'Mayormente despejado',2:'Parcialmente nublado',3:'Nublado',45:'Niebla',48:'Niebla helada',51:'Llovizna',53:'Llovizna',55:'Llovizna intensa',61:'Lluvia',63:'Lluvia',65:'Lluvia intensa',66:'Lluvia helada',67:'Lluvia helada',71:'Nieve',73:'Nieve',75:'Nieve intensa',80:'Chubascos',81:'Chubascos',82:'Chubascos intensos',95:'Tormenta',96:'Tormenta c/ granizo',99:'Tormenta c/ granizo'};
+const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSO','SO','OSO','O','ONO','NO','NNO'];
+const dir=d=>DIRS[Math.round(d/22.5)%16];
+
+async function loadWeather(){
+  const m=document.getElementById('climaMsg'); if(m)m.textContent='Actualizando…';
+  const url='https://api.open-meteo.com/v1/forecast?latitude=-34.129234633423025&longitude=-59.4276509998921'
+    +'&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m'
+    +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,et0_fao_evapotranspiration'
+    +'&timezone=America%2FArgentina%2FBuenos_Aires&forecast_days=7';
+  try{
+    const j=await (await fetch(url)).json();
+    const c=j.current,d=j.daily;
+    document.getElementById('w-temp').textContent=c.temperature_2m.toFixed(1)+' °C';
+    document.getElementById('w-st').textContent=c.apparent_temperature.toFixed(1)+' °C';
+    document.getElementById('w-hum').textContent=c.relative_humidity_2m+' %';
+    document.getElementById('w-wind').textContent=Math.round(c.wind_speed_10m)+' km/h '+dir(c.wind_direction_10m);
+    document.getElementById('w-gust').textContent=Math.round(c.wind_gusts_10m)+' km/h';
+    document.getElementById('w-rain').textContent=c.precipitation.toFixed(1)+' mm';
+    document.getElementById('w-pres').textContent=Math.round(c.pressure_msl)+' hPa';
+    document.getElementById('w-sky').textContent=(WMO[c.weather_code]||'—')+' · nubes '+c.cloud_cover+'%';
+
+    const tb=document.querySelector('#pronostico tbody'); tb.innerHTML='';
+    for(let i=0;i<d.time.length;i++){
+      const tr=document.createElement('tr');
+      tr.innerHTML='<td>'+d.time[i].split('-').reverse().join('/')+'</td><td>'+(WMO[d.weather_code[i]]||'—')+'</td>'
+        +'<td>'+d.temperature_2m_max[i].toFixed(1)+'</td><td>'+d.temperature_2m_min[i].toFixed(1)+'</td>'
+        +'<td>'+d.precipitation_sum[i].toFixed(1)+'</td><td>'+Math.round(d.wind_speed_10m_max[i])+'</td>';
+      tb.appendChild(tr);
+    }
+
+    // Recomendación por línea con Kc propio de cada una
+    const KCdef=PARCELA.kc_default, LLUVIA_EF=PARCELA.lluvia_efectiva, TASA=6;
+    const kcA=window._kc?window._kc.A:KCdef, kcB=window._kc?window._kc.B:KCdef;
+    const rt=document.querySelector('#riegoRecomendado tbody'); rt.innerHTML='';
+    for(let i=0;i<d.time.length;i++){
+      const et0=d.et0_fao_evapotranspiration[i]||0;
+      const lluvia=d.precipitation_sum[i]||0;
+      const necA=Math.max(0,et0*kcA-lluvia*LLUVIA_EF);
+      const necB=Math.max(0,et0*kcB-lluvia*LLUVIA_EF);
+      if(i===0){window._et0hoy=et0;window._lluviaHoy=lluvia;}
+      const fmt=n=> n<=0.5?'No regar':(Math.min(90,Math.max(10,Math.round(n/TASA*60/5)*5))+' min (~'+Math.round(Math.min(90,Math.max(10,Math.round(n/TASA*60/5)*5))*PARCELA.caudal_l_h_por_linea/60)+' L)');
+      const minA=necA<=0.5?null:Math.min(90,Math.max(10,Math.round(necA/TASA*60/5)*5));
+      const minB=necB<=0.5?null:Math.min(90,Math.max(10,Math.round(necB/TASA*60/5)*5));
+      const rec = (minA===null&&minB===null)?'No regar (lluvia cubre la necesidad)'
+        : (Math.max(minA||0,minB||0)>=60?'Riego completo':(Math.max(minA||0,minB||0)>=30?'Riego moderado':'Riego ligero / establecimiento'));
+      const tr=document.createElement('tr');
+      tr.innerHTML='<td>'+d.time[i].split('-').reverse().join('/')+'</td><td>'+et0.toFixed(1)+'</td><td>'+lluvia.toFixed(1)+'</td>'
+        +'<td>'+necA.toFixed(1)+'</td><td>'+(minA?minA+' min (~'+Math.round(minA*PARCELA.caudal_l_h_por_linea/60)+' L)':'—')+'</td>'
+        +'<td>'+necB.toFixed(1)+'</td><td>'+(minB?minB+' min (~'+Math.round(minB*PARCELA.caudal_l_h_por_linea/60)+' L)':'—')+'</td>'
+        +'<td>'+rec+'</td>';
+      rt.appendChild(tr);
+    }
+    if(m)m.textContent='Actualizado '+new Date().toLocaleTimeString();
+    calcRiego();
+  }catch(e){
+    if(m)m.textContent='';
+    document.getElementById('climaActual').innerHTML='<p class="hint">No se pudo obtener el clima (sin conexión a internet).</p>';
+  }
+}
+
+// ---------- simulador ----------
+function calcRiego(){
+  const m=parseFloat(document.getElementById('rM').value)||0;
+  const t=parseFloat(document.getElementById('rT').value)||0;
+  const minTot=m+t;
+  const L_APP=minTot*PARCELA.caudal_l_h_por_linea/60;
+  const et0=window._et0hoy||0, lluvia=window._lluviaHoy||0;
+  const set=(app,need,bid)=>{
+    document.getElementById('c-'+bid+'-app').textContent=Math.round(app)+' L';
+    document.getElementById('c-'+bid+'-need').textContent=need!=null?Math.round(need)+' L':'—';
+    const b=document.getElementById('c-'+bid+'-bal');
+    if(need==null){b.textContent='—';b.style.color='';}
+    else{
+      const d=app-need, pct=Math.round(app/need*100);
+      b.textContent=(d>=0?'+':'')+Math.round(d)+' L ('+pct+'%)';
+      b.style.color=d>need*0.5?'#c62828':(d<0?'#e65100':'#2e7d32');
+    }
+  };
+  if(window._kc && et0>0){
+    const needA=Math.max(0,et0*window._kc.A-lluvia*PARCELA.lluvia_efectiva)*PARCELA.area_m2_por_linea;
+    const needB=Math.max(0,et0*window._kc.B-lluvia*PARCELA.lluvia_efectiva)*PARCELA.area_m2_por_linea;
+    set(L_APP,needA,'a'); set(L_APP,needB,'b');
+    document.getElementById('calcMsg').textContent='Kc A='+window._kc.A.toFixed(2)+' · Kc B='+window._kc.B.toFixed(2)+' · ET₀ hoy '+et0.toFixed(1)+' mm';
+  }else{
+    set(L_APP,null,'a'); set(L_APP,null,'b');
+    document.getElementById('calcMsg').textContent='Esperando datos de clima…';
+  }
+}
+
+// ---------- init ----------
+window.addEventListener('load',()=>{
+  ['clima','cultivos','riego','notas'].forEach(id=>{
+    const saved=localStorage.getItem('glr_'+id), el=document.getElementById(id);
+    if(saved&&el)el.innerHTML=saved;
+  });
+  renderMapa();
+  openEditor('C-1');
+  refreshNecesidad();
+  loadWeather();
+
+  // Envolver todas las tablas con scroll horizontal
+  document.querySelectorAll('table').forEach(table => {
+    if (!table.closest('.table-wrap')) {
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    }
+  });
+});
+</script>
+</body>
+</html>
