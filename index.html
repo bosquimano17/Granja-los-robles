@@ -6,6 +6,8 @@
 <title>Granja Los Robles</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
 <style>
   :root{
     --green-900:#0d3b1e; --green-700:#1a5c2a; --green-500:#2e7d32; --green-100:#e3f2e5;
@@ -102,6 +104,44 @@
 </head>
 <body>
 
+<!-- Pantalla de contraseña -->
+<div id="passwordScreen" style="position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(120deg,#0d3b1e,#1a5c2a);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:9999;">
+  <img src="logo.png" alt="Logo" style="height:120px;width:120px;object-fit:contain;background:#fff;border-radius:50%;padding:8px;margin-bottom:24px;">
+  <h1 style="font-family:'Fraunces',serif;font-size:32px;margin:0 0 8px;">Granja Los Robles</h1>
+  <p style="margin:0 0 24px;opacity:.85;font-size:14px;">Panel de gestión de huerta</p>
+  <input type="password" id="passwordInput" placeholder="Contraseña" style="padding:12px 20px;border:none;border-radius:8px;font-size:16px;width:280px;text-align:center;margin-bottom:16px;">
+  <button onclick="checkPassword()" style="background:#f2a93b;color:#0d3b1e;border:none;padding:12px 32px;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer;">Ingresar</button>
+  <p id="passwordError" style="color:#ff6b6b;margin-top:16px;font-size:14px;display:none;">Contraseña incorrecta</p>
+</div>
+
+<script>
+// Solo pedir contraseña en GitHub Pages (no en localhost)
+const isGitHubPages = window.location.hostname.includes('github.io');
+if (isGitHubPages) {
+  function checkPassword() {
+    const input = document.getElementById('passwordInput').value;
+    if (input === 'losrobles88') {
+      document.getElementById('passwordScreen').style.display = 'none';
+      document.body.style.overflow = 'auto';
+    } else {
+      document.getElementById('passwordError').style.display = 'block';
+      document.getElementById('passwordInput').value = '';
+      document.getElementById('passwordInput').focus();
+    }
+  }
+
+  document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') checkPassword();
+  });
+
+  document.body.style.overflow = 'hidden';
+} else {
+  // En localhost, ocultar pantalla de contraseña
+  document.getElementById('passwordScreen').style.display = 'none';
+  document.body.style.overflow = 'auto';
+}
+</script>
+
 <header>
   <img src="logo.png" alt="Logo Granja Los Robles">
   <div>
@@ -116,7 +156,7 @@
 <!-- ============ CLIMA ============ -->
 <section>
   <h2>Clima – Huerta Los Robles</h2>
-  <p class="hint">Datos en vivo de <b>Open-Meteo</b> para las coordenadas exactas de la huerta. Para el detalle completo de la estación local abrí <a href="https://www.arecoclima.com.ar/" target="_blank">ArecoClima</a> en otra pestaña (no permite embeberse por seguridad).</p>
+  <p class="hint">Datos en vivo de <b>Open-Meteo</b> para las coordenadas exactas de la huerta. Para datos de la estación local de ArecoClima (más precisos para lluvia), ver sección "Lluvias ArecoClima" más abajo.</p>
   <div class="toolbar">
     <button onclick="loadWeather()">&#8635; Actualizar clima</button>
     <button onclick="loadHistorico()">Cargar histórico 30 días (NASA POWER)</button>
@@ -132,14 +172,69 @@
     <div class="card"><div class="k">Presión</div><div class="v" id="w-pres">…</div></div>
     <div class="card"><div class="k">Cielo</div><div class="v" id="w-sky" style="font-size:14px;">…</div></div>
   </div>
-  <h4>Histórico 30 días (NASA POWER)</h4>
-  <p class="hint">Datos históricos de ET₀, temperatura y lluvia acumulada desde <a href="https://power.larc.nasa.gov/" target="_blank">NASA POWER</a> para las coordenadas de la huerta. Útil para ajustar riego según tendencia reciente.</p>
-  <div class="table-wrap">
-    <table id="historico">
-      <thead><tr><th>Fecha</th><th>ET₀ mm</th><th>Temp. máx °C</th><th>Temp. mín °C</th><th>Lluvia mm</th></tr></thead>
+  <h4>Histórico climático (365 días)</h4>
+  <p class="hint">Datos históricos de ET₀, temperatura y lluvia desde <a href="https://power.larc.nasa.gov/" target="_blank">NASA POWER</a> / <a href="https://open-meteo.com/" target="_blank">Open-Meteo</a> para las coordenadas de la huerta. Usá el selector de mes para navegar.</p>
+  
+  <!-- Bullets resumen últimos 30 días -->
+  <div class="cards" id="historicoResumen" style="margin-bottom:16px;">
+    <div class="card"><div class="k">Lluvia acumulada 30d</div><div class="v" id="resLluvia">—</div></div>
+    <div class="card"><div class="k">ET₀ acumulada 30d</div><div class="v" id="resET0">—</div></div>
+    <div class="card"><div class="k">Días &gt;33°C (estrés)</div><div class="v" id="resCalor">—</div></div>
+    <div class="card"><div class="k">Días &lt;3°C (heladas)</div><div class="v" id="resHelada">—</div></div>
+  </div>
+  
+  <!-- Selector de mes-año -->
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+    <label style="font-size:13px;font-weight:600;color:var(--green-700);">Ver mes:</label>
+    <select id="mesSelector" onchange="filtrarPorMes()" style="padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;background:#fff;">
+      <option value="">Últimos 30 días</option>
+    </select>
+    <button onclick="resetZoom()" class="ghost" style="padding:6px 12px;font-size:12px;">Reset zoom</button>
+  </div>
+  
+  <div style="position:relative;height:350px;margin-top:12px;">
+    <canvas id="historicoChart"></canvas>
+  </div>
+  
+  <h4>Lluvias ArecoClima (estación local)</h4>
+  <p class="hint">Datos reales de precipitación de la estación meteorológica local de ArecoClima (2017-2026). <a href="https://www.arecoclima.com.ar/extras/lluvias.htm" target="_blank">Ver fuente completa</a></p>
+  
+  <!-- Selector de año -->
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+    <label style="font-size:13px;font-weight:600;color:var(--green-700);">Año:</label>
+    <select id="anioSelector" onchange="filtrarPorAnio()" style="padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;background:#fff;">
+    </select>
+  </div>
+  
+  <div class="cards" id="arecoResumen" style="margin-bottom:16px;">
+    <div class="card"><div class="k">Lluvia total</div><div class="v" id="arecoTotal">—</div></div>
+    <div class="card"><div class="k">Días con lluvia</div><div class="v" id="arecoDias">—</div></div>
+    <div class="card"><div class="k">Promedio diario</div><div class="v" id="arecoProm">—</div></div>
+    <div class="card"><div class="k">Última lluvia</div><div class="v" id="arecoUltima">—</div></div>
+  </div>
+  
+  <!-- Gráfico de barras mensual -->
+  <div style="position:relative;height:300px;margin-bottom:16px;">
+    <canvas id="arecoChart"></canvas>
+  </div>
+  
+  <!-- Gráfico de acumulación de campaña -->
+  <h4>Acumulación de lluvias - Campaña agrícola (mayo a mayo)</h4>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+    <label style="font-size:13px;font-weight:600;color:var(--green-700);">Campaña:</label>
+    <select id="campanaSelector" onchange="filtrarPorCampana()" style="padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;background:#fff;"></select>
+  </div>
+  <div style="position:relative;height:300px;margin-bottom:16px;">
+    <canvas id="campanaChart"></canvas>
+  </div>
+  
+  <div class="table-wrap" style="max-height:400px;overflow-y:auto;">
+    <table id="arecoLluvias">
+      <thead><tr><th>Fecha</th><th>Lluvia (mm)</th></tr></thead>
       <tbody></tbody>
     </table>
   </div>
+  
   <h4>Pronóstico 7 días</h4>
   <div class="table-wrap">
     <table id="pronostico">
@@ -186,17 +281,18 @@
 
 <!-- ============ CULTIVOS ============ -->
 <section>
-  <h2>Cultivos – registro</h2>
-  <p class="hint">Detalle productivo por cultivo. Las celdas son editables: actualizá estado, fecha de cosecha, etc., y presioná "Guardar cambios".</p>
-  <div class="toolbar">
-    <button onclick="addRow('cultivos')">+ Agregar cultivo</button>
-    <button onclick="saveAll()">Guardar cambios</button>
-    <button class="secondary" onclick="resetAll()">Restablecer</button>
-  </div>
-  <table id="cultivos">
-    <thead><tr>
-      <th>Cultivo</th><th>Variedad</th><th>Fecha siembra / trasplante</th><th>Sector / cantero</th><th>Distanciamiento</th><th>Estado</th><th>Cosecha estimada</th><th>Observaciones</th>
-    </tr></thead>
+  <h2 style="cursor:pointer;user-select:none;" onclick="toggleSection('cultivos')">Cultivos – registro <span id="cultivosArrow" style="font-size:14px;">▼</span></h2>
+  <div id="cultivosContent" style="display:none;">
+    <p class="hint">Detalle productivo por cultivo. Las celdas son editables: actualizá estado, fecha de cosecha, etc., y presioná "Guardar cambios".</p>
+    <div class="toolbar">
+      <button onclick="addRow('cultivos')">+ Agregar cultivo</button>
+      <button onclick="saveAll()">Guardar cambios</button>
+      <button class="secondary" onclick="resetAll()">Restablecer</button>
+    </div>
+    <table id="cultivos">
+      <thead><tr>
+        <th>Cultivo</th><th>Variedad</th><th>Fecha siembra / trasplante</th><th>Sector / cantero</th><th>Distanciamiento</th><th>Estado</th><th>Cosecha estimada</th><th>Observaciones</th>
+      </tr></thead>
     <tbody>
       <tr><td contenteditable>Tomate cherry</td><td contenteditable>Rojo y Gold</td><td contenteditable>14/11/2026</td><td contenteditable>C-1 (Línea A)</td><td contenteditable>50×70 cm</td><td contenteditable>Establecido, con tutor de cañas</td><td contenteditable>—</td><td contenteditable>Con albahaca; mulching negro</td></tr>
       <tr><td contenteditable>Tomate</td><td contenteditable>—</td><td contenteditable>—</td><td contenteditable>C-4 (Línea A)</td><td contenteditable>50×70 cm</td><td contenteditable>En curso</td><td contenteditable>—</td><td contenteditable></td></tr>
@@ -212,6 +308,7 @@
   <p>
     <span class="tag">Acelga</span><span class="tag">Espinaca</span><span class="tag">Rúcula</span><span class="tag">Lechuga</span><span class="tag">Remolacha</span><span class="tag">Zanahoria</span><span class="tag">Perejil</span><span class="tag">Rabanito</span><span class="tag">Radicheta</span><span class="tag">Arveja</span><span class="tag">Kale</span><span class="tag">Cebolla</span><span class="tag">Puerro</span>
   </p>
+  </div>
 </section>
 
 <!-- ============ PLANO RIEGO / SIMULADOR ============ -->
@@ -261,18 +358,31 @@
 
 <!-- ============ NOTAS ============ -->
 <section>
-  <h2>Notas y pendientes</h2>
-  <div class="toolbar"><button onclick="saveAll()">Guardar cambios</button></div>
-  <table id="notas">
-    <tbody contenteditable="true">
-      <tr><td style="min-height:80px;">
-        Pendientes: medir caudal real por cinta y presión dinámica · confirmar funcionamiento del programador Aquaflex con ambas zonas ·
-        adaptadores cinta 16 mm en colector · análisis de agua del molino · sensores Ecowitt (GW1200 + WH51) ·
-        caracterización del suelo · plano con orientación norte · brócoli: decidir trasplante ·
-        estadio de crecimiento por línea (ajustar Kc: plantín ~0,5 / producción ~1,0) · invernadero (~200 m²) en evaluación.
-      </td></tr>
-    </tbody>
-  </table>
+  <h2>Notas de visita</h2>
+  <p class="hint">Registrá visitas a la huerta con fecha, horario y labores realizadas. Podés escribir o usar nota de voz.</p>
+  
+  <div style="background:#fbfaf5;border:1.5px dashed #b8a06a;border-radius:14px;padding:16px;margin-bottom:16px;">
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+      <span style="font-size:13px;font-weight:600;color:#5d4a26;" id="notaFecha">—</span>
+      <span style="font-size:13px;color:var(--muted);" id="notaHora">—</span>
+      <button id="btnGrabar" onclick="toggleGrabacion()" style="background:#e53935;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;">🎤 Grabar nota de voz</button>
+      <span id="grabStatus" style="font-size:12px;color:var(--muted);"></span>
+    </div>
+    <textarea id="notaTexto" placeholder="Escribí o dictá las labores realizadas, observaciones, pendientes..." style="width:100%;min-height:100px;padding:12px;border:1.5px solid var(--line);border-radius:8px;font-size:13px;font-family:inherit;resize:vertical;"></textarea>
+    <div style="display:flex;gap:10px;margin-top:12px;">
+      <button onclick="guardarNota()" style="background:var(--green-500);color:#fff;border:none;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;">Guardar nota</button>
+      <button onclick="limpiarNota()" class="secondary" style="padding:10px 20px;border-radius:8px;font-size:13px;">Limpiar</button>
+    </div>
+  </div>
+  
+  <h3>Notas guardadas</h3>
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+    <button onclick="exportarNotas()" class="ghost" style="padding:8px 16px;font-size:12px;">⬇ Exportar notas (JSON)</button>
+    <input type="file" id="importNotasFile" accept=".json" style="display:none" onchange="importarNotas(this)">
+    <button class="ghost" onclick="document.getElementById('importNotasFile').click()" style="padding:8px 16px;font-size:12px;">⬆ Importar notas</button>
+    <span id="notasMsg" class="hint"></span>
+  </div>
+  <div id="listaNotas" style="display:flex;flex-direction:column;gap:12px;"></div>
 </section>
 
 <p class="footer">Granja Los Robles · San Antonio de Areco · Datos climáticos: Open-Meteo · Cultivos: datos-huerta.js · Los cambios se guardan en este navegador.</p>
@@ -290,13 +400,24 @@ const CAMS=[
   {cam:'C-1',linea:'A'},{cam:'C-2',linea:'A'},{cam:'C-3',linea:'A'},{cam:'C-4',linea:'A'},{cam:'C-5',linea:'A'},
   {cam:'C-6',linea:'B'},{cam:'C-7',linea:'B'},{cam:'C-8',linea:'B'},{cam:'C-9',linea:'B'},{cam:'C-10',linea:'B'}
 ];
-const DEFS={'C-1':'tomate_cherry','C-2':'morron','C-3':'repollo','C-4':'tomate','C-5':'lechuga'};
+const DEFS={
+  'C-1':[{id:'tomate_cherry',pct:100}],
+  'C-2':[{id:'morron',pct:100}],
+  'C-3':[{id:'repollo',pct:85},{id:'hinojo',pct:15}],
+  'C-4':[{id:'tomate',pct:50},{id:'albahaca',pct:50}],
+  'C-5':[{id:'lechuga',pct:100}],
+  'C-6':[{id:'tomate',pct:100}],
+  'C-7':[{id:'morron',pct:90},{id:'lechuga',pct:10}],
+  'C-8':[{id:'tomate',pct:70},{id:'repollo',pct:20},{id:'albahaca',pct:10}],
+  'C-9':[{id:'puerro',pct:50},{id:'remolacha',pct:10}],
+  'C-10':[{id:'lechuga',pct:10},{id:'perejil',pct:10},{id:'acelga',pct:10}]
+};
 function getCam(cam){
   const raw=localStorage.getItem('glr_cam_'+cam);
   let arr=null;
   if(raw){ try{ arr=JSON.parse(raw); }catch(e){ arr=[{id:raw,pct:100}]; } }
   if(typeof arr==='string') arr=[{id:arr,pct:100}];
-  if(!Array.isArray(arr)||!arr.length) arr=DEFS[cam]?[{id:DEFS[cam],pct:100}]:[];
+  if(!Array.isArray(arr)||!arr.length) arr=DEFS[cam]||[];
   return arr.filter(s=>s&&s.id).slice(0,3).map(s=>({id:s.id,pct:Math.max(0,Math.min(100,parseInt(s.pct)||0))}));
 }
 function kcCam(cam){ return getCam(cam).reduce((a,s)=>a+(s.pct/100)*cult(s.id).kc,0); }
@@ -477,25 +598,28 @@ function addRow(id){
 }
 
 // ---------- histórico NASA POWER (con fallback a Open-Meteo) ----------
+let historicoChart = null;
+let allDates=[], allEt0=[], allTmax=[], allTmin=[], allPrecip=[];
+
 async function loadHistorico(){
   const m=document.getElementById('climaMsg'); if(m)m.textContent='Cargando histórico…';
   const lat=-34.129234633423025, lon=-59.4276509998921;
   const end=new Date(), start=new Date();
-  start.setDate(start.getDate()-30);
+  start.setDate(start.getDate()-365); // 365 días
   const fmt=d=>d.toISOString().split('T')[0];
+
   // Intento NASA POWER primero
   const url='https://power.larc.nasa.gov/api/temporal/daily/point?parameters=ET0,T2M_MAX,T2M_MIN,PRECTOTCORR&community=AG&longitude='+lon+'&latitude='+lat+'&startDate='+fmt(start)+'&endDate='+fmt(end)+'&format=JSON';
   try{
     const j=await (await fetch(url)).json();
     const params=j.parameters.ParameterSet;
-    const et0=Object.values(params)[0], tmax=Object.values(params)[1], tmin=Object.values(params)[2], prec=Object.values(params)[3];
-    const tb=document.querySelector('#historico tbody'); tb.innerHTML='';
-    const dates=Object.keys(et0).sort();
-    dates.slice(-30).forEach(d=>{
-      const et=et0[d], tx=tmax[d], tn=tmin[d], p=prec[d];
-      const tr=document.createElement('tr');
-      tr.innerHTML='<td>'+d+'</td><td>'+(et!=null?et.toFixed(1):'—')+'</td><td>'+(tx!=null?tx.toFixed(1):'—')+'</td><td>'+(tn!=null?tn.toFixed(1):'—')+'</td><td>'+(p!=null?p.toFixed(1):'—')+'</td>';
-      tb.appendChild(tr);
+    const et0p=Object.values(params)[0], tmaxp=Object.values(params)[1], tminp=Object.values(params)[2], precp=Object.values(params)[3];
+    allDates=Object.keys(et0p).sort();
+    allDates.forEach(d=>{
+      allEt0.push(et0p[d]!=null?parseFloat(et0p[d]):null);
+      allTmax.push(tmaxp[d]!=null?parseFloat(tmaxp[d]):null);
+      allTmin.push(tminp[d]!=null?parseFloat(tminp[d]):null);
+      allPrecip.push(precp[d]!=null?parseFloat(precp[d]):null);
     });
     if(m)m.textContent='Histórico NASA POWER ✓ '+new Date().toLocaleTimeString();
   }catch(e){
@@ -504,19 +628,156 @@ async function loadHistorico(){
     try{
       const url2='https://archive-api.open-meteo.com/v1/archive?latitude='+lat+'&longitude='+lon+'&start_date='+fmt(start)+'&end_date='+fmt(end)+'&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration&timezone=America%2FArgentina%2FBuenos_Aires';
       const j2=await (await fetch(url2)).json();
-      const tb=document.querySelector('#historico tbody'); tb.innerHTML='';
-      j2.daily.time.forEach((d,i)=>{
-        const et=j2.daily.et0_fao_evapotranspiration[i], tx=j2.daily.temperature_2m_max[i], tn=j2.daily.temperature_2m_min[i], p=j2.daily.precipitation_sum[i];
-        const tr=document.createElement('tr');
-        tr.innerHTML='<td>'+d+'</td><td>'+(et!=null?et.toFixed(1):'—')+'</td><td>'+(tx!=null?tx.toFixed(1):'—')+'</td><td>'+(tn!=null?tn.toFixed(1):'—')+'</td><td>'+(p!=null?p.toFixed(1):'—')+'</td>';
-        tb.appendChild(tr);
+      allDates=j2.daily.time;
+      allDates.forEach((d,i)=>{
+        allEt0.push(j2.daily.et0_fao_evapotranspiration[i]);
+        allTmax.push(j2.daily.temperature_2m_max[i]);
+        allTmin.push(j2.daily.temperature_2m_min[i]);
+        allPrecip.push(j2.daily.precipitation_sum[i]);
       });
       if(m)m.textContent='Histórico Open-Meteo ✓ '+new Date().toLocaleTimeString();
     }catch(e2){
       if(m)m.textContent='Error cargando histórico (sin conexión a APIs)';
       console.error(e2);
+      return;
     }
   }
+
+  // Calcular bullets últimos 30 días
+  calcularResumen();
+  
+  // Llenar selector de meses
+  llenarSelectorMeses();
+  
+  // Dibujar gráfico con últimos 30 días por defecto
+  filtrarPorMes();
+}
+
+function calcularResumen(){
+  // Últimos 30 días
+  const last30=allDates.slice(-30);
+  const idx30=allDates.length-30;
+  
+  // Lluvia acumulada
+  const lluvia30=allPrecip.slice(idx30).reduce((a,b)=>a+(b||0),0);
+  document.getElementById('resLluvia').textContent=lluvia30.toFixed(1)+' mm';
+  
+  // ET₀ acumulada
+  const et030=allEt0.slice(idx30).reduce((a,b)=>a+(b||0),0);
+  document.getElementById('resET0').textContent=et030.toFixed(1)+' mm';
+  
+  // Días >33°C
+  const diasCalor=allTmax.slice(idx30).filter(t=>t!=null&&t>33).length;
+  document.getElementById('resCalor').textContent=diasCalor+' días';
+  
+  // Días <3°C
+  const diasHelada=allTmin.slice(idx30).filter(t=>t!=null&&t<3).length;
+  document.getElementById('resHelada').textContent=diasHelada+' días';
+}
+
+function llenarSelectorMeses(){
+  const sel=document.getElementById('mesSelector');
+  sel.innerHTML='<option value="">Últimos 30 días</option>';
+  
+  // Agrupar por mes-año
+  const meses={};
+  allDates.forEach(d=>{
+    const key=d.slice(0,7); // YYYY-MM
+    if(!meses[key]) meses[key]=[];
+    meses[key].push(d);
+  });
+  
+  // Ordenar de más reciente a más antiguo
+  const keys=Object.keys(meses).sort().reverse();
+  keys.forEach(key=>{
+    const [year,month]=key.split('-');
+    const monthNames=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    const label=monthNames[parseInt(month)-1]+' '+year;
+    const option=document.createElement('option');
+    option.value=key;
+    option.textContent=label+' ('+meses[key].length+' días)';
+    sel.appendChild(option);
+  });
+}
+
+function filtrarPorMes(){
+  const sel=document.getElementById('mesSelector');
+  const mes=sel.value;
+  
+  let dates, et0, tmax, tmin, precip;
+  
+  if(mes===''){
+    // Últimos 30 días
+    const startIdx=Math.max(0,allDates.length-30);
+    dates=allDates.slice(startIdx);
+    et0=allEt0.slice(startIdx);
+    tmax=allTmax.slice(startIdx);
+    tmin=allTmin.slice(startIdx);
+    precip=allPrecip.slice(startIdx);
+  }else{
+    // Mes específico
+    const indices=allDates.map((d,i)=>d.startsWith(mes)?i:-1).filter(i=>i>=0);
+    dates=indices.map(i=>allDates[i]);
+    et0=indices.map(i=>allEt0[i]);
+    tmax=indices.map(i=>allTmax[i]);
+    tmin=indices.map(i=>allTmin[i]);
+    precip=indices.map(i=>allPrecip[i]);
+  }
+  
+  dibujarGrafico(dates,et0,tmax,tmin,precip);
+}
+
+function resetZoom(){
+  document.getElementById('mesSelector').value='';
+  filtrarPorMes();
+}
+
+function dibujarGrafico(dates,et0,tmax,tmin,precip){
+  const ctx=document.getElementById('historicoChart').getContext('2d');
+  if(historicoChart) historicoChart.destroy();
+
+  historicoChart=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:dates.map(d=>d.slice(5)), // MM-DD
+      datasets:[
+        {label:'ET₀ (mm)',data:et0,borderColor:'#2e7d32',backgroundColor:'rgba(46,125,50,.1)',yAxisID:'y',tension:.3,pointRadius:2},
+        {label:'Temp. máx (°C)',data:tmax,borderColor:'#e53935',backgroundColor:'rgba(229,57,53,.1)',yAxisID:'y1',tension:.3,pointRadius:2},
+        {label:'Temp. mín (°C)',data:tmin,borderColor:'#1e88e5',backgroundColor:'rgba(30,136,229,.1)',yAxisID:'y1',tension:.3,pointRadius:2},
+        {label:'Lluvia (mm)',data:precip,borderColor:'#4fc3f7',backgroundColor:'rgba(79,195,247,.4)',yAxisID:'y',type:'bar',barPercentage:.6,categoryPercentage:.8}
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{position:'top',labels:{font:{size:11}}},
+        zoom:{
+          zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'x'},
+          pan:{enabled:true,mode:'x'}
+        },
+        tooltip:{
+          backgroundColor:'rgba(13,59,30,.95)',
+          titleFont:{size:13,weight:'bold'},
+          bodyFont:{size:12},
+          padding:12,
+          callbacks:{
+            title:function(items){return items[0].label;},
+            label:function(c){
+              const val=c.parsed.y!=null?c.parsed.y.toFixed(1):'—';
+              return c.dataset.label+': '+val+(c.dataset.label.includes('°C')?'°C':c.dataset.label.includes('mm')?' mm':'');
+            }
+          }
+        }
+      },
+      scales:{
+        x:{ticks:{font:{size:10},maxRotation:45}},
+        y:{type:'linear',position:'left',title:{display:true,text:'mm'},grid:{color:'#e2e8e2'}},
+        y1:{type:'linear',position:'right',title:{display:true,text:'°C'},grid:{drawOnChartArea:false}}
+      }
+    }
+  });
 }
 
 // ---------- clima ----------
@@ -610,6 +871,699 @@ function calcRiego(){
   }
 }
 
+// ---------- lluvias ArecoClima ----------
+let allLluvias={};
+async function loadArecoClima(){
+  try{
+    const res=await fetch('lluvias-arecoclima-10anos.json');
+    if(!res.ok) throw new Error('No se pudo cargar el archivo');
+    allLluvias=await res.json();
+    
+    // Completar datos de 2025 con Open-Meteo (ArecoClima cifrado)
+    await completarLluvias2025();
+    
+    // Llenar selector de años
+    const años=[...new Set(Object.keys(allLluvias).map(d=>d.slice(0,4)))].sort().reverse();
+    const sel=document.getElementById('anioSelector');
+    sel.innerHTML='';
+    años.forEach(año=>{
+      const option=document.createElement('option');
+      option.value=año;
+      option.textContent=año;
+      sel.appendChild(option);
+    });
+    
+    // Seleccionar año más reciente por defecto
+    sel.value=años[0];
+    mostrarLluvias(años[0]);
+    
+  }catch(e){
+    console.error('Error cargando ArecoClima:',e);
+    document.getElementById('arecoTotal').textContent='Error';
+    document.getElementById('arecoDias').textContent='—';
+    document.getElementById('arecoProm').textContent='—';
+    document.getElementById('arecoUltima').textContent='—';
+  }
+}
+
+async function completarLluvias2025(){
+  // Verificar si ya hay datos de 2025
+  const tiene2025=Object.keys(allLluvias).some(d=>d.startsWith('2025-'));
+  if(tiene2025) return;
+  
+  try{
+    // Obtener datos de lluvia de 2025 de Open-Meteo
+    const url='https://archive-api.open-meteo.com/v1/archive?latitude=-34.129234633423025&longitude=-59.4276509998921&start_date=2025-01-01&end_date=2025-12-31&daily=precipitation_sum&timezone=America/Argentina/Buenos_Aires';
+    const res=await fetch(url);
+    const data=await res.json();
+    
+    if(data.daily && data.daily.time){
+      data.daily.time.forEach((date,i)=>{
+        const lluvia=parseFloat(data.daily.precipitation_sum[i]||0);
+        if(lluvia>0){
+          allLluvias[date]=lluvia;
+        }
+      });
+      console.log('Lluvias 2025 completadas con Open-Meteo');
+    }
+  }catch(e){
+    console.error('Error cargando lluvias 2025:',e);
+  }
+}
+
+function filtrarPorAnio(){
+  const año=document.getElementById('anioSelector').value;
+  mostrarLluvias(año);
+}
+
+function mostrarLluvias(filtro){
+  let lluvias=allLluvias;
+  
+  // Filtrar por año si se seleccionó
+  if(filtro){
+    lluvias={};
+    Object.keys(allLluvias).forEach(fecha=>{
+      if(fecha.startsWith(filtro)){
+        lluvias[fecha]=allLluvias[fecha];
+      }
+    });
+  }
+  
+  // Calcular estadísticas
+  const fechas=Object.keys(lluvias).sort();
+  const valores=Object.values(lluvias);
+  const total=valores.reduce((a,b)=>a+b,0);
+  const dias=valores.length;
+  const promedio=dias>0?total/dias:0;
+  const ultimaFecha=fechas.length>0?fechas[fechas.length-1]:null;
+  const ultimaLluvia=ultimaFecha?lluvias[ultimaFecha]:null;
+  
+  // Actualizar cards
+  document.getElementById('arecoTotal').textContent=total.toFixed(1)+' mm';
+  document.getElementById('arecoDias').textContent=dias+' días';
+  document.getElementById('arecoProm').textContent=promedio.toFixed(1)+' mm/día';
+  document.getElementById('arecoUltima').textContent=ultimaFecha?ultimaFecha+' ('+ultimaLluvia.toFixed(1)+' mm)':'—';
+  
+  // Dibujar gráfico de barras
+  dibujarGraficoLluvias(fechas,lluvias);
+  
+  // Llenar tabla (más reciente primero)
+  const tbody=document.querySelector('#arecoLluvias tbody');
+  tbody.innerHTML='';
+  fechas.reverse().forEach(fecha=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td>'+fecha+'</td><td>'+lluvias[fecha].toFixed(1)+'</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+let arecoChart=null;
+let campanaChart=null;
+function dibujarGraficoLluvias(fechas,lluvias){
+  const ctx=document.getElementById('arecoChart').getContext('2d');
+  if(arecoChart) arecoChart.destroy();
+  
+  // Generar todas las fechas del año (incluso sin lluvia)
+  const año=fechas.length>0?fechas[0].slice(0,4):new Date().getFullYear();
+  const todasFechas=[];
+  const start=new Date(año+'-01-01');
+  const end=new Date(año+'-12-31');
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+    const fechaStr=d.toISOString().split('T')[0];
+    todasFechas.push(fechaStr);
+  }
+  
+  // Agrupar por mes (año seleccionado)
+  const meses={};
+  todasFechas.forEach(fecha=>{
+    const mes=fecha.slice(0,7); // YYYY-MM
+    if(!meses[mes]) meses[mes]=0;
+    if(lluvias[fecha]!==undefined){
+      meses[mes]+=lluvias[fecha];
+    }
+  });
+  
+  // Calcular promedio histórico por mes (todos los años)
+  const promedioMes={};
+  const añosDisponibles=[...new Set(Object.keys(allLluvias).map(d=>d.slice(0,4)))];
+  añosDisponibles.forEach(añoHist=>{
+    // Agrupar por mes para este año
+    const mesesAño={};
+    Object.keys(allLluvias).forEach(fecha=>{
+      if(fecha.startsWith(añoHist)){
+        const mes=fecha.slice(5,7); // MM
+        if(!mesesAño[mes]) mesesAño[mes]=0;
+        mesesAño[mes]+=allLluvias[fecha];
+      }
+    });
+    // Sumar al promedio
+    Object.keys(mesesAño).forEach(mes=>{
+      if(!promedioMes[mes]) promedioMes[mes]={total:0,count:0};
+      promedioMes[mes].total+=mesesAño[mes];
+      promedioMes[mes].count++;
+    });
+  });
+  // Calcular promedio final
+  Object.keys(promedioMes).forEach(mes=>{
+    promedioMes[mes]=promedioMes[mes].total/promedioMes[mes].count;
+  });
+  
+  // Preparar datos para el gráfico
+  const labels=Object.keys(meses).map(m=>{
+    const [year,month]=m.split('-');
+    const monthNames=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+    return monthNames[parseInt(month)-1]+' '+year.slice(2);
+  });
+  const data=Object.values(meses);
+  const dataPromedio=Object.keys(meses).map(m=>{
+    const mes=m.slice(5,7); // MM
+    return promedioMes[mes]||0;
+  });
+  
+  arecoChart=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:labels,
+      datasets:[
+        {
+          label:'Lluvia (mm)',
+          data:data,
+          backgroundColor:'rgba(79,195,247,.6)',
+          borderColor:'#4fc3f7',
+          borderWidth:1,
+          hoverBackgroundColor:'rgba(79,195,247,.9)',
+          hoverBorderColor:'#0288d1',
+          order:2
+        },
+        {
+          label:'Promedio histórico',
+          data:dataPromedio,
+          type:'line',
+          borderColor:'#1565c0',
+          backgroundColor:'rgba(21,101,192,.1)',
+          pointStyle:'triangle',
+          pointRadius:8,
+          pointBackgroundColor:'#1565c0',
+          pointBorderColor:'#0d47a1',
+          pointBorderWidth:2,
+          tension:0,
+          borderWidth:0,
+          order:1
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{
+        legend:{display:true,position:'top',labels:{font:{size:11}}},
+        tooltip:{
+          backgroundColor:'rgba(13,59,30,.95)',
+          titleFont:{size:13,weight:'bold'},
+          bodyFont:{size:12},
+          padding:12,
+          callbacks:{
+            title:function(items){return items[0].label;},
+            label:function(c){
+              if(c.dataset.label==='Promedio histórico'){
+                return 'Promedio histórico: '+c.parsed.y.toFixed(1)+' mm';
+              }
+              return 'Lluvia total: '+c.parsed.y.toFixed(1)+' mm';
+            }
+          }
+        }
+      },
+      scales:{
+        x:{
+          ticks:{font:{size:11}},
+          grid:{display:false}
+        },
+        y:{
+          beginAtZero:true,
+          title:{display:true,text:'mm',font:{size:11}},
+          grid:{color:'#e2e8e2'}
+        }
+      }
+    }
+  });
+  
+  // Dibujar gráfico de acumulación de campaña
+  dibujarGraficoCampana();
+}
+
+function dibujarGraficoCampana(){
+  const ctx=document.getElementById('campanaChart').getContext('2d');
+  if(campanaChart) campanaChart.destroy();
+  
+  // Obtener años disponibles
+  const años=[...new Set(Object.keys(allLluvias).map(d=>d.slice(0,4)))].sort();
+  if(años.length===0) return;
+  
+  // Llenar selector de campañas
+  const sel=document.getElementById('campanaSelector');
+  sel.innerHTML='';
+  
+  // Generar campañas disponibles (mayo a mayo)
+  const campañas=[];
+  for(let i=0;i<años.length-1;i++){
+    const añoIni=parseInt(años[i]);
+    const añoFin=añoIni+1;
+    const inicio=`${añoIni}-05-01`;
+    const fin=`${añoFin}-05-01`;
+    const nombre=`${añoIni}/${añoFin}`;
+    
+    // Verificar si hay datos para esta campaña
+    const fechasCampaña=Object.keys(allLluvias).filter(d=>d>=inicio&&d<=fin);
+    if(fechasCampaña.length>0){
+      campañas.push({inicio,fin,nombre,añoIni,añoFin});
+    }
+  }
+  
+  // Agregar campaña actual si no está en la lista
+  const añoActual=new Date().getFullYear();
+  const campañaActualNombre=`${añoActual-1}/${añoActual}`;
+  if(!campañas.find(c=>c.nombre===campañaActualNombre)){
+    const inicio=`${añoActual-1}-05-01`;
+    const hoy=new Date().toISOString().split('T')[0];
+    const fin=hoy>`${añoActual}-05-01`?`${añoActual}-05-01`:hoy;
+    const fechasCampaña=Object.keys(allLluvias).filter(d=>d>=inicio&&d<=fin);
+    if(fechasCampaña.length>0){
+      campañas.push({inicio,fin,nombre:campañaActualNombre+' (en curso)',añoIni:añoActual-1,añoFin:añoActual});
+    }
+  }
+  
+  // Ordenar campañas de más reciente a más antigua
+  campañas.sort((a,b)=>b.añoIni-a.añoIni);
+  
+  // Llenar selector
+  campañas.forEach(c=>{
+    const option=document.createElement('option');
+    option.value=c.nombre;
+    option.textContent=c.nombre;
+    sel.appendChild(option);
+  });
+  
+  // Seleccionar campaña más reciente por defecto
+  if(campañas.length>0){
+    sel.value=campañas[0].nombre;
+    mostrarCampana(campañas[0]);
+  }
+}
+
+function filtrarPorCampana(){
+  const sel=document.getElementById('campanaSelector');
+  const nombre=sel.value;
+  
+  // Generar todas las campañas disponibles
+  const años=[...new Set(Object.keys(allLluvias).map(d=>d.slice(0,4)))].sort();
+  const campañas=[];
+  
+  for(let i=0;i<años.length-1;i++){
+    const añoIni=parseInt(años[i]);
+    const añoFin=añoIni+1;
+    const inicio=`${añoIni}-05-01`;
+    const fin=`${añoFin}-05-01`;
+    const nombreCamp=`${añoIni}/${añoFin}`;
+    
+    const fechasCampaña=Object.keys(allLluvias).filter(d=>d>=inicio&&d<=fin);
+    if(fechasCampaña.length>0){
+      campañas.push({inicio,fin,nombre:nombreCamp,añoIni,añoFin});
+    }
+  }
+  
+  // Agregar campaña actual si no está en la lista
+  const añoActual=new Date().getFullYear();
+  const campañaActualNombre=`${añoActual-1}/${añoActual}`;
+  if(!campañas.find(c=>c.nombre===campañaActualNombre)){
+    const inicio=`${añoActual-1}-05-01`;
+    const hoy=new Date().toISOString().split('T')[0];
+    const fin=hoy>`${añoActual}-05-01`?`${añoActual}-05-01`:hoy;
+    const fechasCampaña=Object.keys(allLluvias).filter(d=>d>=inicio&&d<=fin);
+    if(fechasCampaña.length>0){
+      campañas.push({inicio,fin,nombre:campañaActualNombre+' (en curso)',añoIni:añoActual-1,añoFin:añoActual});
+    }
+  }
+  
+  // Buscar la campaña seleccionada
+  const campaña=campañas.find(c=>c.nombre===nombre);
+  if(campaña){
+    mostrarCampana(campaña);
+  }
+}
+
+function mostrarCampana(campaña){
+  const ctx=document.getElementById('campanaChart').getContext('2d');
+  if(campanaChart) campanaChart.destroy();
+  
+  // Calcular promedio histórico de campañas (mayo a mayo)
+  const campañasHistoricas=[];
+  const años=[...new Set(Object.keys(allLluvias).map(d=>d.slice(0,4)))].sort();
+  for(let i=0;i<años.length-1;i++){
+    const añoIni=parseInt(años[i]);
+    const añoFin=añoIni+1;
+    const inicio=`${añoIni}-05-01`;
+    const fin=`${añoFin}-05-01`;
+    const nombreCamp=`${añoIni}/${añoFin}`;
+    
+    // Excluir la campaña actual del promedio
+    if(nombreCamp===campaña.nombre.replace(' (en curso)','')) continue;
+    
+    const fechasCampaña=Object.keys(allLluvias).filter(d=>d>=inicio&&d<=fin);
+    if(fechasCampaña.length>0){
+      campañasHistoricas.push({inicio,fin,añoIni,añoFin});
+    }
+  }
+  
+  // Preparar datos para gráfico de líneas
+  const labels=[];
+  const dataPromedio=[];
+  const dataActual=[];
+  
+  // Generar fechas de mayo a mayo (365 días)
+  const startDate=new Date(campaña.inicio);
+  const endDate=new Date(campaña.fin);
+  
+  for(let d=new Date(startDate);d<=endDate;d.setDate(d.getDate()+1)){
+    const fechaStr=d.toISOString().split('T')[0];
+    labels.push(fechaStr.slice(5)); // MM-DD
+    
+    // Calcular acumulado promedio histórico para este día del año
+    let acumuladoPromedio=0;
+    campañasHistoricas.forEach(c=>{
+      // Calcular día del año relativo a mayo
+      const díaRelativo=Math.floor((d-startDate)/86400000);
+      const fechaHist=new Date(c.inicio);
+      fechaHist.setDate(fechaHist.getDate()+díaRelativo);
+      const fechaHistStr=fechaHist.toISOString().split('T')[0];
+      
+      // Sumar lluvias hasta este día
+      let acum=0;
+      Object.keys(allLluvias).forEach(f=>{
+        if(f>=c.inicio&&f<=fechaHistStr){
+          acum+=allLluvias[f];
+        }
+      });
+      acumuladoPromedio+=acum;
+    });
+    acumuladoPromedio/=campañasHistoricas.length;
+    dataPromedio.push(parseFloat(acumuladoPromedio.toFixed(1)));
+    
+    // Calcular acumulado actual
+    let acumActual=0;
+    Object.keys(allLluvias).forEach(f=>{
+      if(f>=campaña.inicio&&f<=fechaStr){
+        acumActual+=allLluvias[f];
+      }
+    });
+    dataActual.push(parseFloat(acumActual.toFixed(1)));
+  }
+  
+  campanaChart=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:labels,
+      datasets:[
+        {
+          label:'Promedio histórico',
+          data:dataPromedio,
+          borderColor:'#2e7d32',
+          backgroundColor:'rgba(46,125,50,.1)',
+          tension:.3,
+          pointRadius:2,
+          borderWidth:2
+        },
+        {
+          label:'Campaña '+campaña.nombre,
+          data:dataActual,
+          borderColor:'#e53935',
+          backgroundColor:'rgba(229,57,53,.1)',
+          tension:.3,
+          pointRadius:2,
+          borderWidth:2
+        }
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{position:'top',labels:{font:{size:11}}},
+        tooltip:{
+          backgroundColor:'rgba(13,59,30,.95)',
+          titleFont:{size:13,weight:'bold'},
+          bodyFont:{size:12},
+          padding:12,
+          callbacks:{
+            title:function(items){return items[0].label;},
+            label:function(c){
+              return c.dataset.label+': '+c.parsed.y+' mm';
+            }
+          }
+        }
+      },
+      scales:{
+        x:{
+          ticks:{font:{size:10},maxRotation:45},
+          grid:{display:false}
+        },
+        y:{
+          beginAtZero:true,
+          title:{display:true,text:'mm acumulados',font:{size:11}},
+          grid:{color:'#e2e8e2'}
+        }
+      }
+    }
+  });
+}
+
+// ---------- notas de visita ----------
+let recognition=null;
+let isRecording=false;
+
+function initNotas(){
+  // Actualizar fecha y hora
+  const ahora=new Date();
+  document.getElementById('notaFecha').textContent=ahora.toLocaleDateString('es-AR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  document.getElementById('notaHora').textContent=ahora.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+  
+  // Cargar notas guardadas
+  cargarNotas();
+  
+  // Inicializar Web Speech API si está disponible
+  if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    recognition=new SpeechRecognition();
+    recognition.lang='es-AR';
+    recognition.continuous=true;
+    recognition.interimResults=true;
+    
+    recognition.onresult=function(event){
+      let finalTranscript='';
+      for(let i=event.resultIndex;i<event.results.length;i++){
+        if(event.results[i].isFinal){
+          finalTranscript+=event.results[i][0].transcript;
+        }
+      }
+      if(finalTranscript){
+        const textarea=document.getElementById('notaTexto');
+        textarea.value+=(textarea.value?' ':'')+finalTranscript;
+      }
+    };
+    
+    recognition.onerror=function(event){
+      console.error('Error de reconocimiento:',event.error);
+      document.getElementById('grabStatus').textContent='Error: '+event.error;
+      isRecording=false;
+      document.getElementById('btnGrabar').textContent='🎤 Grabar nota de voz';
+      document.getElementById('btnGrabar').style.background='#e53935';
+    };
+    
+    recognition.onend=function(){
+      isRecording=false;
+      document.getElementById('btnGrabar').textContent='🎤 Grabar nota de voz';
+      document.getElementById('btnGrabar').style.background='#e53935';
+      document.getElementById('grabStatus').textContent='';
+    };
+  }else{
+    document.getElementById('btnGrabar').disabled=true;
+    document.getElementById('btnGrabar').textContent='🎤 No soportado';
+    document.getElementById('grabStatus').textContent='Tu navegador no soporta nota de voz';
+  }
+}
+
+function toggleGrabacion(){
+  if(!recognition){
+    alert('Tu navegador no soporta nota de voz. Usá Chrome o Edge.');
+    return;
+  }
+  
+  if(isRecording){
+    recognition.stop();
+  }else{
+    try{
+      recognition.start();
+      isRecording=true;
+      document.getElementById('btnGrabar').textContent='⏹️ Detener grabación';
+      document.getElementById('btnGrabar').style.background='#c62828';
+      document.getElementById('grabStatus').textContent='Grabando... hablá ahora';
+    }catch(e){
+      console.error('Error iniciando grabación:',e);
+      alert('Error al iniciar grabación');
+    }
+  }
+}
+
+function guardarNota(){
+  const texto=document.getElementById('notaTexto').value.trim();
+  if(!texto){
+    alert('Escribí o dictá algo antes de guardar');
+    return;
+  }
+  
+  const notas=JSON.parse(localStorage.getItem('glr_notas_visita')||'[]');
+  const ahora=new Date();
+  notas.unshift({
+    fecha:ahora.toISOString(),
+    texto:texto
+  });
+  
+  // Guardar solo las últimas 50 notas
+  localStorage.setItem('glr_notas_visita',JSON.stringify(notas.slice(0,50)));
+  
+  cargarNotas();
+  limpiarNota();
+  flash('Nota guardada ✓');
+}
+
+function limpiarNota(){
+  document.getElementById('notaTexto').value='';
+  if(isRecording&&recognition){
+    recognition.stop();
+  }
+}
+
+function cargarNotas(){
+  const notas=JSON.parse(localStorage.getItem('glr_notas_visita')||'[]');
+  const container=document.getElementById('listaNotas');
+  
+  if(notas.length===0){
+    container.innerHTML='<p class="hint">No hay notas guardadas todavía.</p>';
+    return;
+  }
+  
+  container.innerHTML=notas.map((n,i)=>{
+    const fecha=new Date(n.fecha);
+    const fechaStr=fecha.toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+    const horaStr=fecha.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+    return `
+      <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:12px;font-weight:600;color:var(--green-700);">${fechaStr} · ${horaStr}</span>
+          <button onclick="eliminarNota(${i})" style="background:none;border:none;color:#c62828;font-size:12px;cursor:pointer;padding:4px;">Eliminar</button>
+        </div>
+        <p style="margin:0;font-size:13px;line-height:1.6;color:var(--ink);white-space:pre-wrap;">${n.texto}</p>
+      </div>
+    `;
+  }).join('');
+}
+
+function eliminarNota(index){
+  if(!confirm('¿Eliminar esta nota?'))return;
+  const notas=JSON.parse(localStorage.getItem('glr_notas_visita')||'[]');
+  notas.splice(index,1);
+  localStorage.setItem('glr_notas_visita',JSON.stringify(notas));
+  cargarNotas();
+}
+
+function exportarNotas(){
+  const notas=JSON.parse(localStorage.getItem('glr_notas_visita')||'[]');
+  if(notas.length===0){
+    alert('No hay notas para exportar');
+    return;
+  }
+  
+  const data={
+    exportado:new Date().toISOString(),
+    total:notas.length,
+    notas:notas
+  };
+  
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='notas-huerta-'+new Date().toISOString().split('T')[0]+'.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  
+  const msg=document.getElementById('notasMsg');
+  msg.textContent='Notas exportadas ✓';
+  setTimeout(()=>msg.textContent='',3000);
+}
+
+function importarNotas(input){
+  const file=input.files[0];
+  if(!file)return;
+  
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const data=JSON.parse(e.target.result);
+      const nuevasNotas=data.notas||[];
+      
+      if(nuevasNotas.length===0){
+        alert('El archivo no contiene notas');
+        return;
+      }
+      
+      const existentes=JSON.parse(localStorage.getItem('glr_notas_visita')||'[]');
+      
+      // Combinar y ordenar por fecha (más reciente primero)
+      const todas=[...nuevasNotas,...existentes];
+      todas.sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+      
+      // Eliminar duplicados por fecha+texto
+      const unicas=[];
+      const vistos=new Set();
+      todas.forEach(n=>{
+        const key=n.fecha+n.texto;
+        if(!vistos.has(key)){
+          vistos.add(key);
+          unicas.push(n);
+        }
+      });
+      
+      localStorage.setItem('glr_notas_visita',JSON.stringify(unicas.slice(0,100)));
+      cargarNotas();
+      
+      const msg=document.getElementById('notasMsg');
+      msg.textContent='Importadas '+nuevasNotas.length+' notas ✓';
+      setTimeout(()=>msg.textContent='',3000);
+      
+    }catch(err){
+      alert('Error al importar: '+err.message);
+    }
+  };
+  reader.readAsText(file);
+  input.value='';
+}
+
+// ---------- secciones colapsables ----------
+function toggleSection(sectionId){
+  const content=document.getElementById(sectionId+'Content');
+  const arrow=document.getElementById(sectionId+'Arrow');
+  if(content.style.display==='none'){
+    content.style.display='block';
+    arrow.textContent='▲';
+  }else{
+    content.style.display='none';
+    arrow.textContent='▼';
+  }
+}
+
 // ---------- init ----------
 window.addEventListener('load',()=>{
   ['clima','cultivos','riego','notas'].forEach(id=>{
@@ -620,6 +1574,9 @@ window.addEventListener('load',()=>{
   openEditor('C-1');
   refreshNecesidad();
   loadWeather();
+  loadHistorico();
+  loadArecoClima();
+  initNotas();
 
   // Envolver todas las tablas con scroll horizontal
   document.querySelectorAll('table').forEach(table => {
